@@ -1,0 +1,244 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="robot" version="1.2">
+
+  <!--
+    Sensor rig geometry for the nuScenes data-collection platform (Renault Zoe).
+
+    All sensor joint origins below are taken directly from a real nuScenes
+    v1.0-mini `calibrated_sensor.json` (cross-referenced with `sensor.json`
+    for channel names). Per the nuScenes schema, every sensor's translation
+    and rotation are defined directly relative to the ego vehicle body frame
+    (the midpoint of the rear axle), NOT chained sensor-to-sensor, so the
+    tree below is intentionally flat: base_link is the parent of all 12
+    sensor links directly.
+
+    Quaternions are written using the URDF 1.2 `quat_xyzw` attribute
+    (new in ROS 2 Lyrical) so no manual quaternion-to-RPY conversion was
+    needed, avoiding an entire class of sign/convention bugs.
+
+    The vehicle body/wheel geometry below is schematic only (approximate
+    Renault Zoe dimensions), in the same spirit as kitti_urdf, it is not
+    derived from the calibration data and is for visualization purposes
+    only. The sensor placements above are the accurate part of this model.
+  -->
+
+  <!-- Specify some colours -->
+  <material name="white">
+    <color rgba="1 1 1 0.8"/>
+  </material>
+
+  <material name="black">
+    <color rgba="0 0 0 0.8"/>
+  </material>
+
+  <material name="green">
+    <color rgba="0 1 0 0.8"/>
+  </material>
+
+  <material name="blue">
+    <color rgba="0 0 1 0.8"/>
+  </material>
+
+  <material name="orange">
+    <color rgba="1 0.55 0 0.8"/>
+  </material>
+
+  <!-- body of the vehicle (approximate Renault Zoe dimensions) -->
+  <xacro:property name="vehicle_length" value="4.15"/>
+  <xacro:property name="vehicle_width" value="1.787"/>
+  <xacro:property name="vehicle_height" value="1.562"/>
+  <xacro:property name="rear_overhang" value="0.65"/>
+  <xacro:property name="wheelbase" value="2.588"/>
+  <xacro:property name="wheel_radius" value="0.3"/>
+  <xacro:property name="wheel_length" value="0.185"/>
+
+  <link name="base_link">
+    <!-- body base -->
+    <visual>
+      <origin xyz="${vehicle_length/2 - rear_overhang} 0 ${vehicle_height/2}"/>
+      <geometry>
+        <box size="${vehicle_length} ${vehicle_width} ${vehicle_height}"/>
+      </geometry>
+      <material name="white"/>
+    </visual>
+
+    <collision>
+      <origin xyz="${vehicle_length/2 - rear_overhang} 0 ${vehicle_height/2}"/>
+      <geometry>
+        <box size="${vehicle_length} ${vehicle_width} ${vehicle_height}"/>
+      </geometry>
+    </collision>
+
+    <!-- Wheels -->
+    <!-- front left wheel -->
+    <visual>
+      <origin rpy="${pi/2} 0 0" xyz="${wheelbase} ${vehicle_width/2} 0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+
+    <!-- front right wheel -->
+    <visual>
+      <origin rpy="${pi/2} 0 0" xyz="${wheelbase} ${-vehicle_width/2} 0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+
+    <!-- rear left wheel -->
+    <visual>
+      <origin rpy="${pi/2} 0 0" xyz="0 ${vehicle_width/2} 0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+
+    <!-- rear right wheel -->
+    <visual>
+      <origin rpy="${pi/2} 0 0" xyz="0 ${-vehicle_width/2} 0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+  </link>
+
+  <!-- ============================================================ -->
+  <!-- LIDAR (1x, roof-mounted, 32-beam)                             -->
+  <!-- ============================================================ -->
+  <xacro:property name="lidar_radius" value="0.05"/>
+  <xacro:property name="lidar_length" value="0.10"/>
+
+  <link name="lidar_top_link">
+    <visual>
+      <geometry>
+        <cylinder radius="${lidar_radius}" length="${lidar_length}"/>
+      </geometry>
+      <material name="orange"/>
+    </visual>
+  </link>
+
+  <joint name="base_to_lidar_top_joint" type="fixed">
+    <origin xyz="0.985793 0.0 1.84019" quat_xyzw="-0.015300993788500868 0.01739745181256607 -0.7070846669051719 0.706749235646644"/>
+    <parent link="base_link"/>
+    <child link="lidar_top_link"/>
+  </joint>
+
+  <!-- ============================================================ -->
+  <!-- Cameras (6x, 360 degree coverage)                             -->
+  <!-- ============================================================ -->
+  <xacro:property name="camera_length" value="0.05"/>
+  <xacro:property name="camera_width" value="0.05"/>
+  <xacro:property name="camera_height" value="0.05"/>
+
+  <xacro:macro name="camera_link" params="name">
+    <link name="${name}_link">
+      <visual>
+        <geometry>
+          <box size="${camera_length} ${camera_width} ${camera_height}"/>
+        </geometry>
+        <material name="green"/>
+      </visual>
+    </link>
+  </xacro:macro>
+
+  <xacro:camera_link name="cam_front"/>
+  <joint name="base_to_cam_front_joint" type="fixed">
+    <origin xyz="1.72200568478 0.00475453292289 1.49491291905" quat_xyzw="-0.4973392230703816 0.49837167536166627 -0.4964832014373754 0.5077241387638071"/>
+    <parent link="base_link"/>
+    <child link="cam_front_link"/>
+  </joint>
+
+  <xacro:camera_link name="cam_front_left"/>
+  <joint name="base_to_cam_front_left_joint" type="fixed">
+    <origin xyz="1.5752559464 0.500519383135 1.50696032589" quat_xyzw="-0.6687507165046241 0.2101702448905517 -0.21108161122114324 0.6812088525125634"/>
+    <parent link="base_link"/>
+    <child link="cam_front_left_link"/>
+  </joint>
+
+  <xacro:camera_link name="cam_front_right"/>
+  <joint name="base_to_cam_front_right_joint" type="fixed">
+    <origin xyz="1.58082565783 -0.499078711449 1.51749368405" quat_xyzw="-0.19146333228946724 0.6785710044972951 -0.6793609166212989 0.20335173766558642"/>
+    <parent link="base_link"/>
+    <child link="cam_front_right_link"/>
+  </joint>
+
+  <xacro:camera_link name="cam_back"/>
+  <joint name="base_to_cam_back_joint" type="fixed">
+    <origin xyz="0.05524611077 0.0107882366898 1.56794286957" quat_xyzw="-0.4977567019405021 -0.4987849934090844 0.496594225837321 0.5067997344989889"/>
+    <parent link="base_link"/>
+    <child link="cam_back_link"/>
+  </joint>
+
+  <xacro:camera_link name="cam_back_left"/>
+  <joint name="base_to_cam_back_left_joint" type="fixed">
+    <origin xyz="1.04852047718 0.483058131052 1.56210154484" quat_xyzw="-0.6907306801461466 -0.11209091960167808 0.11617345743327073 0.7048620297871717"/>
+    <parent link="base_link"/>
+    <child link="cam_back_left_link"/>
+  </joint>
+
+  <xacro:camera_link name="cam_back_right"/>
+  <joint name="base_to_cam_back_right_joint" type="fixed">
+    <origin xyz="1.05945173053 -0.46720294852 1.55050857555" quat_xyzw="-0.13796718183628456 -0.6893329941542625 0.697630335509333 0.13819187705364147"/>
+    <parent link="base_link"/>
+    <child link="cam_back_right_link"/>
+  </joint>
+
+  <!-- ============================================================ -->
+  <!-- Radars (5x, Continental ARS 408-21)                           -->
+  <!-- ============================================================ -->
+  <xacro:property name="radar_length" value="0.08"/>
+  <xacro:property name="radar_width" value="0.08"/>
+  <xacro:property name="radar_height" value="0.02"/>
+
+  <xacro:macro name="radar_link" params="name">
+    <link name="${name}_link">
+      <visual>
+        <geometry>
+          <box size="${radar_length} ${radar_width} ${radar_height}"/>
+        </geometry>
+        <material name="blue"/>
+      </visual>
+    </link>
+  </xacro:macro>
+
+  <xacro:radar_link name="radar_front"/>
+  <joint name="base_to_radar_front_joint" type="fixed">
+    <origin xyz="3.412 0.0 0.5" quat_xyzw="0.0 0.0 -0.0022689260808398757 0.9999974259839071"/>
+    <parent link="base_link"/>
+    <child link="radar_front_link"/>
+  </joint>
+
+  <xacro:radar_link name="radar_front_left"/>
+  <joint name="base_to_radar_front_left_joint" type="fixed">
+    <origin xyz="2.422 0.8 0.78" quat_xyzw="0.0 0.0 0.7112903627557937 0.7028982997921758"/>
+    <parent link="base_link"/>
+    <child link="radar_front_left_link"/>
+  </joint>
+
+  <xacro:radar_link name="radar_front_right"/>
+  <joint name="base_to_radar_front_right_joint" type="fixed">
+    <origin xyz="2.422 -0.8 0.77" quat_xyzw="0.0 0.0 -0.7055005880645404 0.7087093341000862"/>
+    <parent link="base_link"/>
+    <child link="radar_front_right_link"/>
+  </joint>
+
+  <xacro:radar_link name="radar_back_left"/>
+  <joint name="base_to_radar_back_left_joint" type="fixed">
+    <origin xyz="-0.562 0.628 0.53" quat_xyzw="0.0 0.0 0.9989466808500344 0.0458860416542946"/>
+    <parent link="base_link"/>
+    <child link="radar_back_left_link"/>
+  </joint>
+
+  <xacro:radar_link name="radar_back_right"/>
+  <joint name="base_to_radar_back_right_joint" type="fixed">
+    <origin xyz="-0.562 -0.618 0.53" quat_xyzw="0.0 0.0 -0.9990482215818578 0.04361938736533623"/>
+    <parent link="base_link"/>
+    <child link="radar_back_right_link"/>
+  </joint>
+
+</robot>
